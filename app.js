@@ -1,37 +1,79 @@
 // Your OpenWeatherMap API Key
-const API_KEY = 'https://api.openweathermap.org/data/2.5/weather?q=London&appid=96babe190c7c11eb2609cdcc7393538e&units=metric'
+const API_KEY = '96babe190c7c11eb2609cdcc7393538e';
 const API_URL = 'https://api.openweathermap.org/data/2.5/weather';
 
-// Function to fetch weather data
-function getWeather(city) {
-    // Build the complete URL
-    const url = `${API_URL}?q=${city}&appid=${API_KEY}&units=metric`;
-    
-    // Make API call using Axios
-    axios.get(url)
-        .then(function(response) {
-            // Success! We got the data
-            console.log('Weather Data:', response.data);
-            displayWeather(response.data);
-        })
-        .catch(function(error) {
-            // Something went wrong
-            console.error('Error fetching weather:', error);
-            document.getElementById('weather-display').innerHTML = 
-                '<p class="loading">Could not fetch weather data. Please try again.</p>';
-        });
+// ==============================
+// 1️⃣ Constructor
+// ==============================
+function WeatherApp() {
+    // Store DOM references (query only once)
+    this.searchInput = document.getElementById('city-input');
+    this.searchButton = document.getElementById('search-btn');
+    this.weatherDisplay = document.getElementById('weather-display');
 }
 
-// Function to display weather data
-function displayWeather(data) {
-    // Extract the data we need
+// ==============================
+// 2️⃣ Init Method
+// ==============================
+WeatherApp.prototype.init = function () {
+    this.showWelcomeMessage();
+
+    // Bind ensures "this" refers to WeatherApp
+    this.searchButton.addEventListener(
+        'click',
+        this.handleSearch.bind(this)
+    );
+};
+
+// ==============================
+// 3️⃣ Welcome Message
+// ==============================
+WeatherApp.prototype.showWelcomeMessage = function () {
+    this.weatherDisplay.innerHTML =
+        '<p class="loading">Welcome! Search for a city to see the weather.</p>';
+};
+
+// ==============================
+// 4️⃣ Handle Search
+// ==============================
+WeatherApp.prototype.handleSearch = function () {
+    const city = this.searchInput.value.trim();
+
+    if (city === '') {
+        this.showError('Please enter a city name.');
+        return;
+    }
+
+    this.getWeather(city);
+};
+
+// ==============================
+// 5️⃣ Get Weather (API Call)
+// ==============================
+WeatherApp.prototype.getWeather = function (city) {
+    const url = `${API_URL}?q=${city}&appid=${API_KEY}&units=metric`;
+
+    this.showLoading();
+
+    axios.get(url)
+        .then(function (response) {
+            this.displayWeather(response.data);
+        }.bind(this)) // bind again for axios callback
+        .catch(function () {
+            this.showError('Could not fetch weather data. Please try again.');
+        }.bind(this));
+};
+
+// ==============================
+// 6️⃣ Display Weather
+// ==============================
+WeatherApp.prototype.displayWeather = function (data) {
     const cityName = data.name;
     const temperature = Math.round(data.main.temp);
     const description = data.weather[0].description;
     const icon = data.weather[0].icon;
     const iconUrl = `https://openweathermap.org/img/wn/${icon}@2x.png`;
-    
-    // Create HTML to display
+
     const weatherHTML = `
         <div class="weather-info">
             <h2 class="city-name">${cityName}</h2>
@@ -40,10 +82,28 @@ function displayWeather(data) {
             <p class="description">${description}</p>
         </div>
     `;
-    
-    // Put it on the page
-    document.getElementById('weather-display').innerHTML = weatherHTML;
-}
 
-// Call the function when page loads
-getWeather('London');
+    this.weatherDisplay.innerHTML = weatherHTML;
+};
+
+// ==============================
+// 7️⃣ Show Loading
+// ==============================
+WeatherApp.prototype.showLoading = function () {
+    this.weatherDisplay.innerHTML =
+        '<p class="loading">Loading weather data...</p>';
+};
+
+// ==============================
+// 8️⃣ Show Error
+// ==============================
+WeatherApp.prototype.showError = function (message) {
+    this.weatherDisplay.innerHTML =
+        `<p class="loading">${message}</p>`;
+};
+
+// ==============================
+// 9️⃣ Initialize App
+// ==============================
+const app = new WeatherApp();
+app.init();
